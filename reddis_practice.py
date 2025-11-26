@@ -45,16 +45,30 @@ time.sleep(3)
 print(redis_client.get("session_token"))# session expired so returned None
 
 
+import threading
+
+## Singleton Redis Client
+
+class RedisClient:
+    _instance = None
+    _lock = threading.Lock()
+
+    def __new__(cls):
+        if not cls._instance:
+            with cls._lock:
+                if not cls._instance:
+                    cls._instance = super().__new__(cls)
+                    cls._instance.client = redis.Redis(host="localhost", port=6379, db=0)
+        return cls._instance
+
+    def get_client(self):
+        return self.client
+
 class RedisCache:
 
     def __init__(self,host='localhost',port=6379,db=0):
 
-        self.client = redis.Redis(
-            host=host,
-            port=port,
-            db=db,
-            decode_responses=True
-        )
+        self.client = RedisClient().get_client()
     
     def set(self,key,value,ttl=None):
         
